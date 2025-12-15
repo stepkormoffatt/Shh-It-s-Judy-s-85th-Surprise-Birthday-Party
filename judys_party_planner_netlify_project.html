@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Judy's Party Planner</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- EmailJS -->
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      margin: 0;
+      background: #fefcf9;
+      color: #222;
+    }
+    header {
+      background: #000;
+      color: #d4af37;
+      padding: 30px 15px;
+      text-align: center;
+    }
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      margin: 0;
+      font-size: 2.4rem;
+      letter-spacing: 1px;
+    }
+    section {
+      max-width: 960px;
+      margin: 30px auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+    h2 {
+      font-family: 'Playfair Display', serif;
+      border-bottom: 2px solid #d4af37;
+      padding-bottom: 6px;
+      margin-top: 0;
+    }
+    form input, form select, form button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+    form button {
+      background: #000;
+      color: #d4af37;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    form button:hover {
+      background: #333;
+    }
+    .secondary-btn {
+      background: #d4af37;
+      color: #000;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+    th {
+      background: #000;
+      color: #d4af37;
+    }
+    .tally {
+      margin-top: 15px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Judy's Party Planner</h1>
+</header>
+
+<section>
+  <h2>RSVP Tracker</h2>
+  <form id="rsvpForm">
+    <input type="text" id="name" placeholder="Full Name" required />
+    <input type="email" id="email" placeholder="Email Address" required />
+    <select id="attending" required>
+      <option value="">Will you attend?</option>
+      <option value="Yes">Yes</option>
+      <option value="No">No</option>
+    </select>
+    <button type="submit">Submit RSVP</button>
+  </form>
+
+  <button class="secondary-btn" onclick="addVerbalRSVP()">Add Verbal RSVP</button>
+
+  <div class="tally">
+    Yes: <span id="yesCount">0</span> | No: <span id="noCount">0</span> | Total: <span id="totalCount">0</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="rsvpTable"></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Event Task List</h2>
+  <form id="taskForm">
+    <input type="text" id="taskName" placeholder="Task" required />
+    <input type="text" id="assignedTo" placeholder="Assigned To" />
+    <select id="status">
+      <option>Pending</option>
+      <option>Completed</option>
+    </select>
+    <button type="submit">Add Task</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Task</th>
+        <th>Assigned To</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="taskTable"></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Budget Tracker</h2>
+  <form id="budgetForm">
+    <input type="text" id="item" placeholder="Expense Item" required />
+    <input type="text" id="category" placeholder="Category" />
+    <input type="number" id="cost" placeholder="Cost" required />
+    <button type="submit">Add Expense</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Category</th>
+        <th>Cost</th>
+      </tr>
+    </thead>
+    <tbody id="budgetTable"></tbody>
+  </table>
+
+  <div class="tally">Total Expenses: $<span id="totalExpenses">0.00</span></div>
+</section>
+
+<script>
+  // EMAILJS SETUP
+  emailjs.init("YOUR_PUBLIC_KEY");
+
+  let yes = 0, no = 0, total = 0, expenses = 0;
+
+  document.getElementById("rsvpForm").addEventListener("submit", e => {
+    e.preventDefault();
+
+    const name = rsvpForm.name.value;
+    const email = rsvpForm.email.value;
+    const attending = rsvpForm.attending.value;
+
+    rsvpTable.innerHTML += `<tr><td>${name}</td><td>${email}</td><td>${attending}</td></tr>`;
+
+    attending === "Yes" ? yes++ : no++;
+    total++;
+
+    yesCount.textContent = yes;
+    noCount.textContent = no;
+    totalCount.textContent = total;
+
+    emailjs.send("YOUR_SERVICE_ID", "YOUR_TEMPLATE_ID", {
+      to_name: name,
+      to_email: email,
+      message: attending === "Yes"
+        ? "We can't wait to celebrate with you!"
+        : "We're sorry you can't make it, but thank you for letting us know."
+    });
+
+    rsvpForm.reset();
+  });
+
+  function addVerbalRSVP() {
+    const name = prompt("Guest name:");
+    const attending = prompt("Attending? (Yes/No)");
+    if (!name || !attending) return;
+
+    rsvpTable.innerHTML += `<tr><td>${name}</td><td>Verbal</td><td>${attending}</td></tr>`;
+
+    attending.toLowerCase() === "yes" ? yes++ : no++;
+    total++;
+
+    yesCount.textContent = yes;
+    noCount.textContent = no;
+    totalCount.textContent = total;
+  }
+
+  taskForm.addEventListener("submit", e => {
+    e.preventDefault();
+    taskTable.innerHTML += `<tr><td>${taskName.value}</td><td>${assignedTo.value}</td><td>${status.value}</td></tr>`;
+    taskForm.reset();
+  });
+
+  budgetForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const costValue = parseFloat(cost.value);
+    budgetTable.innerHTML += `<tr><td>${item.value}</td><td>${category.value}</td><td>$${costValue.toFixed(2)}</td></tr>`;
+    expenses += costValue;
+    totalExpenses.textContent = expenses.toFixed(2);
+    budgetForm.reset();
+  });
+</script>
+
+</body>
+</html>
